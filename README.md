@@ -1,118 +1,68 @@
 # VLA World Models for Embodied Robotic Manipulation
 
-Research project investigating whether an embodied AI system can combine visual observations, natural-language instructions, and action-conditioned predictions to perform manipulation tasks across different simulated robot embodiments.
+Research prototype combining visual observations, language-conditioned actions, and action-conditioned predictions in simulated robot manipulation. Initial benchmark: robomimic Lift PH, Franka Panda, robosuite/MuJoCo.
 
-**Status: simulation, demonstration replay, state-based BC, and the first CLIP-based VLA decoder training are complete as prototype milestones.** The state-based BC policy completed one successful closed-loop Panda Lift episode. A frozen `openai/clip-vit-base-patch32` encoder produced 512D image and text embeddings for the official train/validation split; a project-defined 7D Panda action decoder was trained and checkpointed. The CLIP VLA has offline validation results, but its closed-loop simulator rollout is still pending. The action-conditioned World Action Model, predictive planner, and multi-embodiment model are not yet implemented.
+> **Status (2026-12):** State BC and one successful BC rollout were previously completed. A frozen CLIP image/text encoder and 7D action decoder were trained offline; VLA closed-loop rollout remains unverified. This repository now includes CLIP transition extraction, an action-conditioned latent dynamics model, an action-independent control baseline, evaluation, and a latent random-shooting MPC utility. **The new world-model/planning experiments have not been run.** The latest Colab session had no GPU attached. No world-model result or planner success is claimed.
 
 ## Research question
+Can an embodied AI system use visual observations, natural-language instructions, and predicted action consequences to manipulate objects across simulated embodiments?
 
-Can an embodied AI system use visual observations, language instructions, and predicted action consequences to perform manipulation tasks across different simulated robot embodiments?
+## Architecture
+1. Frozen openai/clip-vit-base-patch32 image encoder produces 512D image latents.
+2. Project-defined VLA decoder combines image and fixed task-instruction embeddings to predict 7D Panda actions. Offline training was completed earlier; rollout pending.
+3. Residual World Action Model predicts z[t+1] = f(z[t], a[t]).
+4. Action-independent baseline predicts z[t+1] without receiving a[t], testing whether action conditioning adds predictive value.
+5. Random-shooting latent MPC scores candidate sequences against a supplied goal-image CLIP embedding. It is not yet connected to a verified simulator rollout.
 
-## Current scope
+This is an independent small-scale implementation, not a reproduction of OpenVLA, V-JEPA 2, or DreamerV3.
 
-- Simulator: MuJoCo / robosuite
-- Initial embodiment: Franka Panda
-- Initial task: Lift
-- robomimic Lift PH dataset: 200 demonstrations, 9,666 transitions
-- Official split: 180 training demonstrations / 20 validation demonstrations
-- Visual data: replay-rendered agentview RGB, 84x84, uint8
-- Replay output: both `obs/agentview_image` and `next_obs/agentview_image` are present
-- Verified split: 8,640 training transitions / 1,026 validation transitions; zero demo overlap
-- Initial policy: state-based MLP Behaviour Cloning model
-- Compute: prototype experiments on Google Colab
+## Data
+Obtain Lift PH through the official robomimic project: https://github.com/ARISE-Initiative/robomimic. No raw HDF5, replay-derived images, feature caches, or checkpoints are redistributed here.
 
-The low-dimensional dataset contains robot and object state observations and actions, but no camera frames or human-authored language instructions. The raw PH demonstration file also has camera observations disabled in its original metadata. We replayed its recorded simulator states to render agentview images into a separate derived HDF5 file. This is a replay-derived visual dataset, not camera footage originally recorded in the source file.
-
-The initial language condition will be the fixed task-level instruction "Lift the cube." This is not human-authored language diversity. The current BC baseline is **not a VLA model**.
-
-## Research milestones
-
-1. **State-based BC baseline** — completed initial offline training and one successful closed-loop episode; repeated seeded evaluation remains pending.
-2. **Visual data replay and split validation** — completed for all 200 demonstrations. Both current and next observation image groups are present; official train/validation masks are preserved.
-3. **Vision-language action policy** — initial frozen-CLIP prototype trained. The saved decoder uses 512D image + 512D instruction embeddings and predicts 7D Panda actions. Best validation epoch 57; normalized validation loss 0.46565; action MAE 0.10906 and RMSE 0.22273. Closed-loop rollout remains pending.
-4. **World Action Model** — next major research component: predict future latent states conditioned on candidate actions.
-5. **Predictive planning** — select actions using predicted consequences and compare against direct policy execution.
-6. **Second embodiment and ablations** — evaluate embodiment conditioning and action adapters across robots with different action dimensions.
-
-## Current baseline results
-
-### Offline action prediction
-
-The initial notebook experiment trained an MLP on 8,640 training transitions and evaluated on 1,026 validation transitions:
-
-| Metric | Result |
-|---|---:|
-| Best validation epoch | 13 |
-| Normalized validation MSE | 0.1713 |
-| Action MAE (original units) | 0.0676 |
-| Action RMSE (original units) | 0.1853 |
-| Gripper action MAE | 0.2092 |
-
-Validation loss began increasing after the early best epoch, indicating overfitting. Gripper prediction error was higher than the other action dimensions, and raw predictions sometimes exceeded the nominal action interval before clipping.
-
-### First closed-loop evaluation
-
-The trained BC policy was loaded into the compatible Panda Lift simulation and executed for one episode:
-
-| Metric | Result |
-|---|---:|
-| Episode steps | 51 |
-| Environment success | True |
-| Total normalized reward | 1.0 |
-| Initial cube height | 0.8303 m |
-| Final cube height | 0.84145 m |
-| Table height | 0.8000 m |
-| Vertical displacement | +0.0112 m |
-| Fraction of action values clipped | 1.4% |
-
-The simulator defines Lift success as cube body height greater than table height plus 0.04 m. The final cube height exceeded this threshold (0.8400 m) by approximately 1.45 mm.
-
-This is **one successful rollout**, not a reliable success-rate estimate. Repeated seeded evaluation is still required. The offline action metrics and closed-loop task result are separate measurements.
-
-## Repository layout
-
-```text
-configs/       Experiment configurations
-data/          Dataset instructions and metadata (no raw datasets committed)
-notebooks/     Exploratory Colab notebooks
-src/           Reusable training, data, model, and evaluation code
-reports/       Methodology, experiment records, limitations
-tests/         Unit and integrity tests
-```
+The replay-derived HDF5 must contain data/<demo>/obs/agentview_image, data/<demo>/next_obs/agentview_image, data/<demo>/actions, and official mask/train and mask/valid lists. The earlier inspected visual file contained 200 demonstrations / 9,666 transitions at 84x84 RGB. Images were generated by replaying simulator states, not recorded RGB in the source file. Replay used robosuite 1.5.2 / MuJoCo 3.9.0; raw metadata records robosuite 1.5.0. Matching counts do not prove exact replay fidelity.
 
 ## Setup
+Use a clean Python 3.10–3.12 environment for simulator work. The user's earlier Colab runtime reported Python 3.13.18, CPU-only PyTorch, and no /dev/nvidia0 despite selecting T4. The world-model unit tests run on CPU; CLIP extraction/full experiments benefit from CUDA.
 
-The initial experiments were run in Google Colab with a compatible robosuite / MuJoCo environment. The current replay environment used robosuite 1.5.2 and MuJoCo 3.9.0. The raw dataset metadata records robosuite 1.5.0; the low-dimensional dataset metadata records 1.5.1. Full visual replay completed under 1.5.2, but exact version-matched replay fidelity has not yet been established. Exact dependency versions and reproducible installation instructions will be pinned after validation.
+```bash
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows: .venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-See [data/README.md](data/README.md), [reports/methodology.md](reports/methodology.md), and [reports/experiment_log.md](reports/experiment_log.md).
+For CUDA, install the PyTorch wheel matching the machine using https://pytorch.org/get-started/locally/. Do not install a CPU-only wheel for GPU experiments. Keep simulator dependency setup separate if Colab's preinstalled NumPy/JAX/OpenCV stack conflicts.
 
-## Data access and licensing
+## Run
+### 1. Extract frozen CLIP transition features
+```bash
+python scripts/extract_clip_transitions.py --hdf5 /path/to/ph_agentview_84.hdf5 --out data/cache/lift_clip_transitions.npz --batch-size 64
+```
+The script uses official demo masks and preserves (o_t, a_t, o_t+1) alignment.
 
-The robomimic Lift PH datasets are maintained by the robomimic project. This repository does not redistribute source HDF5 datasets or replay-derived image datasets. Obtain the source data using the official [robomimic project](https://github.com/ARISE-Initiative/robomimic) dataset instructions and review applicable terms and attribution requirements before use.
+### 2. Train both dynamics models
+```bash
+python -m src.training.train_world_model --data data/cache/lift_clip_transitions.npz --out checkpoints/world_action_model.pt --epochs 40 --batch-size 256
+```
+Normalization is fitted on training data only. Compare held-out latent MSE/MAE. Evidence for action conditioning requires improvement over the action-independent baseline; accepting an action input alone is not evidence.
 
-## Research acknowledgement
+### 3. Tests
+```bash
+python -m pytest -q
+```
 
-This work builds on prior research and open-source infrastructure; it does not claim to reproduce those systems in full.
+### 4. Latent MPC
+src/planning/latent_mpc.py exposes choose_action. It requires a trained model, current/goal image latents, and checkpoint normalization. Connect it to robosuite and evaluate multiple seeds before claiming closed-loop planning. The utility returns a proposed first action; it does not run the environment.
 
-- robomimic: robot learning framework and demonstration dataset.
-- MuJoCo and robosuite: physics simulation and manipulation environments.
-- OpenVLA: reference for vision-language-action model design.
-- V-JEPA 2: reference for predictive visual representations and action-conditioned prediction.
-- DreamerV3: reference for learned world models and model-based planning.
-
-See [REFERENCES.md](REFERENCES.md) for bibliographic details. Third-party methods, datasets, pretrained weights, and code remain subject to their respective licenses. Any future use of pretrained encoders will be explicitly acknowledged.
+## Previously recorded evidence
+- Lift PH: 200 demos, 9,666 transitions; official split 180/20 demos.
+- State BC: validation normalized MSE 0.171255; action MAE 0.06756; RMSE 0.18529.
+- State BC closed loop: one successful 51-step Panda Lift episode; not a success-rate estimate.
+- Frozen CLIP VLA: best epoch 57; validation loss 0.465654; action MAE 0.10906; RMSE 0.22273. Closed-loop rollout unverified.
+- World Action Model and MPC: code implemented; experiments pending.
 
 ## Limitations
+Simulation only; one Panda embodiment and one Lift task; fixed instruction "Lift the cube."; state BC uses privileged object state; CLIP latents are not a learned robot-centric state; one-step dynamics and MPC require further evaluation; no multi-embodiment, real-robot, or superiority claims.
 
-- Simulation-only; no physical robot deployment.
-- Current learned policy covers one simulated robot and one task.
-- Current BC inputs include privileged object-state information.
-- The CLIP-based VLA decoder is trained offline, but closed-loop task execution is not yet verified. The learned world model and predictive planner are not yet implemented.
-- The visual observations are replay-rendered from simulator states under robosuite 1.5.2, while the source raw dataset metadata records 1.5.0; replay fidelity across versions remains a caveat.
-- The initial language label is a single fixed task-level instruction, not human-authored language diversity.
-- Only one successful closed-loop BC episode has been recorded; no success-rate claim is made.
-- No claim of outperforming open-source baselines is made.
-
-## Citation
-
-This repository is an evolving research project. A formal citation will be added once the project has a stable research release.
+See reports/experiment_log.md, reports/methodology.md, reports/limitations.md, and REFERENCES.md.
