@@ -1,6 +1,6 @@
 # Dataset
 
-This project currently inspects two robomimic Lift PH HDF5 artifacts. Neither file should be committed to this repository; obtain them from the official robomimic dataset distribution and review its terms and attribution requirements.
+This project currently uses two robomimic Lift PH source HDF5 artifacts and one replay-derived visual HDF5 artifact. None of these datasets should be committed to this repository; obtain the source files from the official robomimic dataset distribution and review its terms and attribution requirements.
 
 ## 1. Lift PH low-dimensional dataset
 
@@ -51,37 +51,50 @@ Observed metadata and structure:
 - `use_camera_obs`: false
 - Camera configuration metadata: agentview, 84x84
 
-**Important:** this raw file does not contain pre-rendered RGB images. The camera configuration in metadata does not mean camera observations were saved. The next planned step is to replay simulator states using the official robomimic state-to-observation conversion workflow and save rendered images aligned with the recorded actions.
-
-The inspected metadata names agentview only. It does not establish an eye-in-hand / wrist camera stream. Do not claim two-camera data unless a second camera is configured and validated.
+This raw file does not contain pre-rendered RGB images. The camera configuration in metadata does not mean camera observations were saved. Simulator states were replayed using the robomimic state-to-observation conversion workflow to create the derived visual dataset described below.
 
 Initial Colab path:
 
 `/content/robomimic/datasets/lift/ph/demo_v15.hdf5`
 
-## 3. Language annotation
+## 3. Replay-derived agentview visual dataset
+
+- Output file: `ph_agentview_84.hdf5`
+- Local Colab path: `/content/robomimic/datasets/lift/ph/ph_agentview_84.hdf5`
+- Source demonstrations replayed: 200
+- Total actions: 9,666
+- Total rendered next-observation images: 9,666
+- Per-demo action/image count mismatches: 0
+- Camera: agentview only
+- Resolution: 84x84
+- Layout: HWC (84, 84, 3)
+- Color data type: uint8
+- Stored HDF5 path: `data/<demo>/next_obs/agentview_image`
+
+A one-demo replay was inspected before processing the full dataset. Its image tensor shape was (59, 84, 84, 3), dtype uint8, with pixel range 3 to 255. The full replay then wrote all 200 trajectories. The integrity pass confirmed 9,666 actions and 9,666 rendered next-observation images, with zero count-alignment failures.
+
+**Interpretation:** these are simulator-rendered observations reconstructed from recorded states, not RGB footage originally recorded in the PH source dataset. The output is a derived local artifact and is not committed to GitHub.
+
+### Replay environment and caveat
+
+- robosuite installed version: 1.5.2
+- MuJoCo installed version: 3.9.0
+- Raw source metadata version: robosuite 1.5.0
+
+Replay completed under the installed environment, but exact version-matched replay fidelity has not been established. Matching action and image counts is a necessary structural check, not proof that every rendered state exactly reproduces the source environment.
+
+## 4. Language annotation
 
 The demonstrations describe one task: lifting the cube. An initial fixed instruction such as "Lift the cube." can be associated with each trajectory as a task-level conditioning label.
 
 This is a weak, single-instruction annotation, not human-authored language diversity. It does not test instruction paraphrase robustness, compositional language understanding, or grounding across different tasks.
 
-## 4. Replay and alignment requirements
+## 5. Transition alignment requirements
 
-Before using rendered images for VLA training:
+The replay output stores rendered images under `next_obs/agentview_image`. The count-integrity check confirms one image per action, but does not establish the correct pre-action pairing. Before training, the data loader must explicitly inspect the original `obs` and replayed `next_obs` structure and construct ((o_t, a_t, o_{t+1})) transitions without accidentally pairing (a_t) with (o_{t+1}) as the policy input.
 
-1. Recreate the environment from the raw file's recorded `env_args`.
-2. Replay each recorded simulator state and render the configured camera.
-3. Verify the replayed object and robot states against the stored states.
-4. Preserve the exact action index associated with each observation.
-5. Check frame count, image dimensions, color order, and missing/corrupt frames.
-6. Record the environment and simulator versions used for rendering.
-
-The raw file metadata reports robosuite 1.5.0, the low-dimensional file reports 1.5.1, and the current working Colab environment uses robosuite 1.5.2. This is a compatibility risk, not a detail to silently ignore. Verify replay fidelity before generating a training dataset.
+Use the dataset-provided `mask/train` and `mask/valid` demonstration lists. Do not randomly split individual transitions: that can leak temporally adjacent transitions from the same demonstration across train and validation.
 
 ## Download and licensing
 
-Follow the official instructions at https://github.com/ARISE-Initiative/robomimic. Do not commit raw HDF5 files or derived image datasets unless redistribution terms explicitly permit it. Keep local data paths out of tracked experiment configuration where possible.
-
-## Split integrity
-
-Use the dataset-provided `mask/train` and `mask/valid` demonstration lists. Do not randomly split individual transitions: that can leak temporally adjacent transitions from the same demonstration across train and validation.
+Follow the official instructions at https://github.com/ARISE-Initiative/robomimic. Do not commit raw HDF5 files or derived image datasets unless redistribution terms explicitly permit it.
