@@ -52,7 +52,7 @@ The inspected metadata configures agentview only. No wrist/eye-in-hand view is i
 
 The demonstrations describe one task: lifting the cube. The initial fixed instruction "Lift the cube." can be associated with each trajectory as a task-level conditioning label. It is a weak task label, not human-authored language diversity. This initial experiment will test visual conditioning plus a task text representation, not broad language generalization.
 
-## Stage 3 — Vision-language-action policy (active)
+## Stage 3 — Vision-language-action policy (offline prototype trained; closed-loop validation pending)
 
 Build a policy that consumes an agentview RGB image and the task instruction, and predicts the Panda's 7-dimensional OSC_POSE action.
 
@@ -66,11 +66,11 @@ Initial design:
 - Record the exact checkpoint, processor/tokenizer, preprocessing, action normalization, seed, and software versions.
 - Evaluate offline action prediction and multi-seed closed-loop task success separately.
 
-A frozen CLIP feature-extraction script has been prepared, but successful execution, feature-cache creation, decoder training, and VLA evaluation have not yet been verified. Do not report these as completed.
+The frozen `openai/clip-vit-base-patch32` image and text encoders have been run successfully to create normalized 512D features for 8,640 training and 1,026 validation transitions. A project-defined 1024D-to-7D action decoder has been trained and checkpointed. Best epoch was 57; validation action MAE was 0.10906 and RMSE was 0.22273. The highest per-dimension errors were in z translation (MAE 0.18394) and gripper (MAE 0.31271). These are offline metrics. The CLIP VLA closed-loop simulator rollout has not yet been completed; do not conflate it with the separate state-based BC rollout success.
 
 The initial dataset contains only one task and one fixed instruction. Do not interpret results as general language understanding.
 
-## Stage 4 — Action-conditioned world model
+## Stage 4 — Action-conditioned world model (not yet started)
 
 Learn a predictive representation model conditioned on current observations and candidate actions. Evaluate multi-step prediction, not merely one-step reconstruction. Compare against an action-independent predictor.
 
