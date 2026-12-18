@@ -27,8 +27,81 @@
 
 Training loss continued to decline while validation loss deteriorated after the early best epoch. This is consistent with overfitting. Gripper prediction error was substantially higher than the other action dimensions. Predicted gripper outputs ranged outside the nominal action interval [-1, 1].
 
-### Interpretation and next steps
+### Interpretation
 
-These results measure offline action prediction only. They do not establish closed-loop task success. Investigate gripper label distribution and temporal context, then evaluate the learned policy in simulation using a documented action-clipping policy and multiple reset seeds.
+These results measure offline action prediction. They do not by themselves establish closed-loop task success.
 
-Do not compare this result with other published systems without matching datasets, splits, action definitions, and evaluation protocols.
+## BC-Panda-Lift-002 — First closed-loop learned-policy rollout
+
+**Status:** One successful episode; preliminary, not a success-rate evaluation.
+
+- Policy: checkpoint from BC-Panda-Lift-001
+- Environment: robosuite Lift, Panda
+- Dataset action reference frame: world
+- Evaluation controller reference frame: world
+- Observation input: 33-dimensional state vector
+- Feature mapping: end-effector position (3), end-effector quaternion (4), gripper position (2), joint position (7), joint velocity (7), object state (10)
+- Episode length: 51 steps
+- Total normalized reward: 1.0
+- Environment success: true
+- Initial cube height: 0.8303 m
+- Final cube height: 0.841452 m
+- Table height: 0.8000 m
+- Cube vertical displacement: +0.0112 m
+- Raw predicted action range: [-1.0748, 0.9675]
+- Executed action range after clipping: [-1.0, 0.9675]
+- Fraction of action values clipped: 0.014
+- Mean absolute gripper command: 0.8895
+
+### Success-condition verification
+
+The installed Lift environment implements success as:
+
+`cube_height > table_height + 0.04`
+
+For this episode, the threshold was 0.8400 m. The final cube height was approximately 0.84145 m, clearing the threshold by approximately 1.45 mm. Therefore, the environment success flag represents a genuine Lift success under the task's implemented criterion.
+
+The cube's displacement from its initial height (+1.12 cm) is not the same quantity as its final clearance above the table (+4.15 cm). This explains why the displacement appears small despite the success flag.
+
+### Interpretation and limitations
+
+This is the first observed closed-loop success by the learned BC policy. It demonstrates that the model can complete at least one simulated episode under this setup. It does not establish repeatability, robustness, or generalization.
+
+Next evaluation:
+- Run multiple independent reset seeds.
+- Report success rate and episode-level variation.
+- Record failure cases and cube-height trajectories.
+- Keep the action clipping rule fixed and report clipping frequency.
+- Verify compatibility across the dataset's recorded robosuite versions and the evaluation environment.
+
+## DATA-PH-RAW-001 — Raw demonstration file inspection
+
+**Status:** File downloaded and structure inspected; image extraction not yet performed.
+
+- File: `demo_v15.hdf5`
+- Dataset: robomimic Lift PH
+- Demonstrations: 200
+- Total transitions recorded in file metadata: 9,666
+- First inspected demonstration: `demo_0`
+- First demonstration sample count: 59
+- Stored demonstration groups: actions, controller_info, interventions, policy_acting, states, user_acting, user_info
+- First demonstration actions shape: (59, 7)
+- First demonstration simulator states shape: (59, 32)
+- Dataset metadata: `use_camera_obs=false`
+- Dataset metadata environment version: robosuite 1.5.0
+- Controller: OSC_POSE, delta control, world reference frame
+- Robot: Panda
+- Task: Lift
+
+The raw file contains simulator states and actions, not pre-rendered camera images. Its metadata specifies an agentview camera configuration (84x84) but camera observations are disabled. The intended next step is to replay simulator states with the official robomimic state-to-observation conversion workflow and verify the resulting frames against action indices.
+
+The raw file metadata reports robosuite 1.5.0, while the low-dimensional file metadata reports robosuite 1.5.1. The current evaluation environment is robosuite 1.5.2. These version differences must be treated as a replay-compatibility risk and checked experimentally.
+
+No wrist-camera stream has been established in this dataset. Do not claim paired agentview and wrist-camera observations until a valid wrist camera source is configured and verified.
+
+## Research discipline
+
+- Do not compare results with published systems without matching datasets, splits, action definitions, and evaluation protocols.
+- Keep offline action-prediction metrics separate from closed-loop task success.
+- Do not claim a reliable success rate from a single episode.
+- Record the exact configuration, seed, software versions, and checkpoint for each new experiment.
