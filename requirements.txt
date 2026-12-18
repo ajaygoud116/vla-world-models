@@ -1,0 +1,10 @@
+# Initial research prototype dependencies.
+# Validate exact versions against the target Colab/runtime before installation.
+numpy
+torch
+h5py
+mujoco==3.9.0
+robosuite==1.5.2
+matplotlib
+pyyaml
+tqdm
