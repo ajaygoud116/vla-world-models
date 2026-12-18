@@ -1,0 +1,41 @@
+experiment:
+  name: panda_lift_bc_baseline
+  seed: 42
+  device: auto
+
+data:
+  path: /content/robomimic/datasets/lift/ph/low_dim_v15.hdf5
+  train_mask: train
+  valid_mask: valid
+  observation_keys:
+    - robot0_eef_pos
+    - robot0_eef_quat
+    - robot0_gripper_qpos
+    - robot0_joint_pos
+    - robot0_joint_vel
+    - object
+  action_dim: 7
+
+model:
+  type: mlp
+  hidden_dims: [256, 256]
+  activation: relu
+
+training:
+  epochs: 60
+  batch_size: 256
+  learning_rate: 0.001
+  weight_decay: 0.00001
+  loss: mse
+  normalize_observations: true
+  normalize_actions: true
+
+evaluation:
+  metrics:
+    - action_mae
+    - action_rmse
+  closed_loop_simulation_required: true
+
+checkpoint:
+  directory: checkpoints
+  filename: panda_lift_bc_baseline.pt
