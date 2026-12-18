@@ -16,7 +16,7 @@ This is a diagnostic baseline. Because it uses object-state observations, it is 
 - One learned-policy closed-loop Panda Lift episode has succeeded under the simulator's 4 cm lift threshold.
 - This single rollout is a proof of execution, not a reliability estimate. Repeated seeded evaluation remains necessary.
 
-## Stage 2 — Visual-language-action data pipeline
+## Stage 2 — Visual data replay and transition construction
 
 The low-dimensional HDF5 file does not provide RGB frames or language labels. The raw PH file contains recorded simulator states and actions, with camera observations disabled in its original metadata.
 
@@ -26,14 +26,23 @@ The low-dimensional HDF5 file does not provide RGB frames or language labels. Th
 2. Recreate the robosuite environment for data processing.
 3. Replay all 200 recorded demonstrations and render the agentview camera at 84x84.
 4. Verify the generated image tensor shape and dtype on a sample trajectory.
-5. Check all 200 demonstrations: 9,666 actions, 9,666 next-observation images, zero count mismatches.
-6. Record the rendering environment, camera configuration, and output artifact provenance.
+5. Check all 200 demonstrations: 9,666 actions and 9,666 next-observation images, zero count mismatches.
+6. Inspect the replay HDF5 structure and confirm that both `obs/agentview_image` and `next_obs/agentview_image` exist.
+7. Verify the official masks: 180 training demos (8,640 transitions), 20 validation demos (1,026 transitions), and zero overlap.
 
-The generated HDF5 artifact is stored in the Colab workspace as `ph_agentview_84.hdf5`; it is not committed to this repository. The image arrays are stored under `data/<demo>/next_obs/agentview_image`.
+The generated HDF5 artifact is stored in the Colab workspace as `ph_agentview_84.hdf5`; it is not committed to this repository.
 
-### Temporal convention and remaining validation
+### Temporal convention
 
-The replay output stores rendered images under `next_obs`. Count equality is not sufficient to establish the correct observation/action pairing. The VLA loader must explicitly construct the current observation for action (a_t), inspect whether it is sourced from the original `obs` or shifted `next_obs`, and verify the transition indexing before training. Do not silently train by pairing (a_t) with (o_{t+1}).
+For behaviour cloning, construct samples as:
+
+`(obs[t].agentview_image, instruction) -> actions[t]`
+
+For transition-based world-model learning, retain:
+
+`(obs[t].agentview_image, actions[t], next_obs[t].agentview_image)`
+
+Do not pair the action at index `t` with the post-action image at index `t` as though it were the pre-action input. The current and next observation groups have been confirmed in the inspected replay output. Their equal per-demo counts are a structural check, not proof of exact physical replay fidelity.
 
 The raw file metadata records robosuite 1.5.0; the replay environment used robosuite 1.5.2 and MuJoCo 3.9.0. The full replay completed, but exact version-matched replay fidelity has not been established.
 
@@ -43,7 +52,7 @@ The inspected metadata configures agentview only. No wrist/eye-in-hand view is i
 
 The demonstrations describe one task: lifting the cube. The initial fixed instruction "Lift the cube." can be associated with each trajectory as a task-level conditioning label. It is a weak task label, not human-authored language diversity. This initial experiment will test visual conditioning plus a task text representation, not broad language generalization.
 
-## Stage 3 — Vision-language-action policy (next)
+## Stage 3 — Vision-language-action policy (active)
 
 Build a policy that consumes an agentview RGB image and the task instruction, and predicts the Panda's 7-dimensional OSC_POSE action.
 
@@ -56,6 +65,8 @@ Initial design:
 - Preserve the official 180-demo train / 20-demo validation split.
 - Record the exact checkpoint, processor/tokenizer, preprocessing, action normalization, seed, and software versions.
 - Evaluate offline action prediction and multi-seed closed-loop task success separately.
+
+A frozen CLIP feature-extraction script has been prepared, but successful execution, feature-cache creation, decoder training, and VLA evaluation have not yet been verified. Do not report these as completed.
 
 The initial dataset contains only one task and one fixed instruction. Do not interpret results as general language understanding.
 
