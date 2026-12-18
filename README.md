@@ -2,7 +2,7 @@
 
 Research project investigating whether an embodied AI system can combine visual observations, natural-language instructions, and action-conditioned predictions to perform manipulation tasks across different simulated robot embodiments.
 
-**Status: simulation, demonstration replay, and state-based BC baseline are complete as initial groundwork. VLA implementation is now the active milestone.** A state-based Behaviour Cloning (BC) baseline has been trained and completed one successful closed-loop Panda Lift episode. The raw PH demonstrations have been replayed to generate 84x84 agentview RGB observations for all 200 demonstrations. The replay output contains both `obs/agentview_image` and `next_obs/agentview_image`, each aligned in count with the 7D action sequence. A CLIP feature-extraction experiment has been drafted, but successful feature extraction and a trained visual-language action policy are not yet verified. The learned World Action Model, predictive planner, and multi-embodiment model are not yet implemented.
+**Status: simulation, demonstration replay, state-based BC, and the first CLIP-based VLA decoder training are complete as prototype milestones.** The state-based BC policy completed one successful closed-loop Panda Lift episode. A frozen `openai/clip-vit-base-patch32` encoder produced 512D image and text embeddings for the official train/validation split; a project-defined 7D Panda action decoder was trained and checkpointed. The CLIP VLA has offline validation results, but its closed-loop simulator rollout is still pending. The action-conditioned World Action Model, predictive planner, and multi-embodiment model are not yet implemented.
 
 ## Research question
 
@@ -29,7 +29,7 @@ The initial language condition will be the fixed task-level instruction "Lift th
 
 1. **State-based BC baseline** — completed initial offline training and one successful closed-loop episode; repeated seeded evaluation remains pending.
 2. **Visual data replay and split validation** — completed for all 200 demonstrations. Both current and next observation image groups are present; official train/validation masks are preserved.
-3. **Vision-language action policy** — active milestone: image and task-text representation with a project-defined 7D Panda action decoder. A CLIP feature-extraction attempt has been prepared, but no successful feature artifact or trained VLA checkpoint has yet been verified.
+3. **Vision-language action policy** — initial frozen-CLIP prototype trained. The saved decoder uses 512D image + 512D instruction embeddings and predicts 7D Panda actions. Best validation epoch 57; normalized validation loss 0.46565; action MAE 0.10906 and RMSE 0.22273. Closed-loop rollout remains pending.
 4. **World Action Model** — next major research component: predict future latent states conditioned on candidate actions.
 5. **Predictive planning** — select actions using predicted consequences and compare against direct policy execution.
 6. **Second embodiment and ablations** — evaluate embodiment conditioning and action adapters across robots with different action dimensions.
@@ -107,7 +107,7 @@ See [REFERENCES.md](REFERENCES.md) for bibliographic details. Third-party method
 - Simulation-only; no physical robot deployment.
 - Current learned policy covers one simulated robot and one task.
 - Current BC inputs include privileged object-state information.
-- VLA policy, learned world model, and predictive planner are not yet implemented.
+- The CLIP-based VLA decoder is trained offline, but closed-loop task execution is not yet verified. The learned world model and predictive planner are not yet implemented.
 - The visual observations are replay-rendered from simulator states under robosuite 1.5.2, while the source raw dataset metadata records 1.5.0; replay fidelity across versions remains a caveat.
 - The initial language label is a single fixed task-level instruction, not human-authored language diversity.
 - Only one successful closed-loop BC episode has been recorded; no success-rate claim is made.
