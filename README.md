@@ -2,7 +2,7 @@
 
 Research project investigating whether an embodied AI system can combine visual observations, natural-language instructions, and action-conditioned predictions to perform manipulation tasks across different simulated robot embodiments.
 
-**Status: visual-data pipeline validated; VLA implementation is the next milestone.** A state-based Behaviour Cloning (BC) baseline has been trained and completed one successful closed-loop Panda Lift episode. The raw PH demonstrations have now been replayed to generate 84x84 agentview RGB observations for all 200 demonstrations, and image/action counts have been verified. A vision-language-action policy, learned World Action Model, predictive planner, and multi-embodiment model are not yet implemented.
+**Status: simulation, demonstration replay, and state-based BC baseline are complete as initial groundwork. VLA implementation is now the active milestone.** A state-based Behaviour Cloning (BC) baseline has been trained and completed one successful closed-loop Panda Lift episode. The raw PH demonstrations have been replayed to generate 84x84 agentview RGB observations for all 200 demonstrations. The replay output contains both `obs/agentview_image` and `next_obs/agentview_image`, each aligned in count with the 7D action sequence. A CLIP feature-extraction experiment has been drafted, but successful feature extraction and a trained visual-language action policy are not yet verified. The learned World Action Model, predictive planner, and multi-embodiment model are not yet implemented.
 
 ## Research question
 
@@ -16,7 +16,8 @@ Can an embodied AI system use visual observations, language instructions, and pr
 - robomimic Lift PH dataset: 200 demonstrations, 9,666 transitions
 - Official split: 180 training demonstrations / 20 validation demonstrations
 - Visual data: replay-rendered agentview RGB, 84x84, uint8
-- Visual dataset integrity: 200/200 demos; 9,666 actions and 9,666 next-observation images; zero count-alignment failures
+- Replay output: both `obs/agentview_image` and `next_obs/agentview_image` are present
+- Verified split: 8,640 training transitions / 1,026 validation transitions; zero demo overlap
 - Initial policy: state-based MLP Behaviour Cloning model
 - Compute: prototype experiments on Google Colab
 
@@ -27,11 +28,11 @@ The initial language condition will be the fixed task-level instruction "Lift th
 ## Research milestones
 
 1. **State-based BC baseline** — completed initial offline training and one successful closed-loop episode; repeated seeded evaluation remains pending.
-2. **Visual-language data pipeline** — completed state replay, agentview rendering for all 200 demonstrations, and image/action count-integrity check.
-3. **Vision-language action policy** — next: use image and task text inputs with a project-defined 7D Panda action decoder.
-4. **World Action Model** — planned: predict future latent states conditioned on candidate actions.
-5. **Predictive planning** — planned: select actions using predicted consequences and compare against direct policy execution.
-6. **Second embodiment and ablations** — planned: evaluate embodiment conditioning and action adapters across robots with different action dimensions.
+2. **Visual data replay and split validation** — completed for all 200 demonstrations. Both current and next observation image groups are present; official train/validation masks are preserved.
+3. **Vision-language action policy** — active milestone: image and task-text representation with a project-defined 7D Panda action decoder. A CLIP feature-extraction attempt has been prepared, but no successful feature artifact or trained VLA checkpoint has yet been verified.
+4. **World Action Model** — next major research component: predict future latent states conditioned on candidate actions.
+5. **Predictive planning** — select actions using predicted consequences and compare against direct policy execution.
+6. **Second embodiment and ablations** — evaluate embodiment conditioning and action adapters across robots with different action dimensions.
 
 ## Current baseline results
 
