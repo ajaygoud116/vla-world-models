@@ -2,7 +2,7 @@
 
 Research project investigating whether an embodied AI system can combine visual observations, natural-language instructions, and action-conditioned predictions to perform manipulation tasks across different simulated robot embodiments.
 
-**Status: early research prototype.** A state-based Behaviour Cloning (BC) baseline has been trained and has completed one successful closed-loop Panda Lift episode. A vision-language-action policy, learned World Action Model, predictive planner, and multi-embodiment model are still planned work, not completed capabilities.
+**Status: visual-data pipeline validated; VLA implementation is the next milestone.** A state-based Behaviour Cloning (BC) baseline has been trained and completed one successful closed-loop Panda Lift episode. The raw PH demonstrations have now been replayed to generate 84x84 agentview RGB observations for all 200 demonstrations, and image/action counts have been verified. A vision-language-action policy, learned World Action Model, predictive planner, and multi-embodiment model are not yet implemented.
 
 ## Research question
 
@@ -13,22 +13,25 @@ Can an embodied AI system use visual observations, language instructions, and pr
 - Simulator: MuJoCo / robosuite
 - Initial embodiment: Franka Panda
 - Initial task: Lift
-- robomimic Lift PH low-dimensional dataset: 200 demonstrations, 9,666 transitions
+- robomimic Lift PH dataset: 200 demonstrations, 9,666 transitions
 - Official split: 180 training demonstrations / 20 validation demonstrations
+- Visual data: replay-rendered agentview RGB, 84x84, uint8
+- Visual dataset integrity: 200/200 demos; 9,666 actions and 9,666 next-observation images; zero count-alignment failures
 - Initial policy: state-based MLP Behaviour Cloning model
-- Additional raw PH demonstration file inspected for simulator-state replay and future image extraction
 - Compute: prototype experiments on Google Colab
 
-The low-dimensional dataset contains robot and object state observations and actions, but no camera frames or human-authored language instructions. The inspected raw demonstration file contains actions and simulator states; its metadata also has camera observations disabled. It is not itself an image dataset. Therefore, the current BC baseline is **not a VLA model**.
+The low-dimensional dataset contains robot and object state observations and actions, but no camera frames or human-authored language instructions. The raw PH demonstration file also has camera observations disabled in its original metadata. We replayed its recorded simulator states to render agentview images into a separate derived HDF5 file. This is a replay-derived visual dataset, not camera footage originally recorded in the source file.
+
+The initial language condition will be the fixed task-level instruction "Lift the cube." This is not human-authored language diversity. The current BC baseline is **not a VLA model**.
 
 ## Research milestones
 
-1. **State-based BC baseline** — inspect the dataset, train a state-to-action policy, and evaluate it in simulation.
-2. **Visual-language data pipeline** — replay simulator states to render camera observations, verify image/action alignment, and associate a documented task instruction with each demonstration.
-3. **Vision-language action policy** — add image observations and task-language conditioning; train a project-defined action decoder.
-4. **World Action Model** — predict future latent states conditioned on candidate actions.
-5. **Predictive planning** — select actions using predicted consequences and compare against direct policy execution.
-6. **Second embodiment and ablations** — evaluate embodiment conditioning and action adapters across robots with different action dimensions; run controlled experiments.
+1. **State-based BC baseline** — completed initial offline training and one successful closed-loop episode; repeated seeded evaluation remains pending.
+2. **Visual-language data pipeline** — completed state replay, agentview rendering for all 200 demonstrations, and image/action count-integrity check.
+3. **Vision-language action policy** — next: use image and task text inputs with a project-defined 7D Panda action decoder.
+4. **World Action Model** — planned: predict future latent states conditioned on candidate actions.
+5. **Predictive planning** — planned: select actions using predicted consequences and compare against direct policy execution.
+6. **Second embodiment and ablations** — planned: evaluate embodiment conditioning and action adapters across robots with different action dimensions.
 
 ## Current baseline results
 
@@ -78,13 +81,13 @@ tests/         Unit and integrity tests
 
 ## Setup
 
-The initial experiments were run in Google Colab with a compatible robosuite / MuJoCo environment. The current evaluation environment used robosuite 1.5.2 and MuJoCo 3.9.0. Dataset metadata records different robosuite versions for the low-dimensional and raw files; replay compatibility must be checked rather than assumed. Exact dependency versions and reproducible installation instructions will be pinned after validation.
+The initial experiments were run in Google Colab with a compatible robosuite / MuJoCo environment. The current replay environment used robosuite 1.5.2 and MuJoCo 3.9.0. The raw dataset metadata records robosuite 1.5.0; the low-dimensional dataset metadata records 1.5.1. Full visual replay completed under 1.5.2, but exact version-matched replay fidelity has not yet been established. Exact dependency versions and reproducible installation instructions will be pinned after validation.
 
 See [data/README.md](data/README.md), [reports/methodology.md](reports/methodology.md), and [reports/experiment_log.md](reports/experiment_log.md).
 
 ## Data access and licensing
 
-The robomimic Lift PH datasets are maintained by the robomimic project. This repository does not redistribute HDF5 datasets. Obtain them using the official [robomimic project](https://github.com/ARISE-Initiative/robomimic) dataset instructions and review applicable terms and attribution requirements before use.
+The robomimic Lift PH datasets are maintained by the robomimic project. This repository does not redistribute source HDF5 datasets or replay-derived image datasets. Obtain the source data using the official [robomimic project](https://github.com/ARISE-Initiative/robomimic) dataset instructions and review applicable terms and attribution requirements before use.
 
 ## Research acknowledgement
 
@@ -103,7 +106,9 @@ See [REFERENCES.md](REFERENCES.md) for bibliographic details. Third-party method
 - Simulation-only; no physical robot deployment.
 - Current learned policy covers one simulated robot and one task.
 - Current BC inputs include privileged object-state information.
-- Current baseline is not vision-based, language-conditioned, or predictive.
+- VLA policy, learned world model, and predictive planner are not yet implemented.
+- The visual observations are replay-rendered from simulator states under robosuite 1.5.2, while the source raw dataset metadata records 1.5.0; replay fidelity across versions remains a caveat.
+- The initial language label is a single fixed task-level instruction, not human-authored language diversity.
 - Only one successful closed-loop BC episode has been recorded; no success-rate claim is made.
 - No claim of outperforming open-source baselines is made.
 
