@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.DS_Store
+
+# Data and model artifacts
+data/**/*.hdf5
+data/**/*.h5
+data/**/*.npz
+datasets/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Experiment outputs
+experiments/logs/
+experiments/results/
+runs/
+wandb/
